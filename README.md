@@ -1,85 +1,118 @@
-# TruthLayer — AI Fact-Checker (Groq Edition)
+# TruthLayer — AI Fact-Checking Web App
 
-Free AI-powered fact-checking web app. Upload any PDF — extracts claims and verifies them using **Groq AI** (100% free).
+TruthLayer is an AI-powered web app that fact-checks PDF documents by extracting factual claims and verifying their accuracy using Groq LLaMA 3.3 70B. It detects misinformation, outdated statistics, and unsupported claims, then classifies them as Verified, Inaccurate, False, or Unverifiable.
 
-## Stack
-- **Backend**: Node.js + Express
-- **AI**: Groq API — `llama-3.3-70b-versatile` (FREE, very fast)
-- **Web Search**: Brave Search API (optional, FREE 2000 req/month)
-- **PDF Reading**: pdf-parse
+## Live Demo
+
+🌐 https://fact-check-s7nl.onrender.com/
 
 ---
 
-## Local Setup — Step by Step
+# Features
 
-### Step 1: Get your FREE Groq API key
-1. Go to → https://console.groq.com
-2. Sign up (free, no credit card)
-3. Click **"API Keys"** → **"Create API Key"**
-4. Copy the key (starts with `gsk_...`)
+- Upload PDF documents for automated fact-checking
+- Extracts factual and verifiable claims
+- AI-powered claim verification
+- Detects misinformation and outdated statistics
+- Generates structured verification reports
+- Fast and lightweight architecture
+- Publicly deployed and accessible online
 
-### Step 2: (Optional) Get a FREE Brave Search key
-This lets the app search live web results for better accuracy.
-1. Go to → https://api.search.brave.com
-2. Sign up → **"Subscriptions"** → choose **"Data for Search — Free"**
-3. Copy your API key
+---
 
-> Without Brave key, the app still works — Groq uses its training knowledge instead.
+# Tech Stack
 
-### Step 3: Install and configure
+## Backend
+- Node.js
+- Express.js
+
+## AI
+- Groq API
+- LLaMA 3.3 70B Versatile
+
+## PDF Processing
+- pdf-parse
+
+## Frontend
+- HTML
+- CSS
+- JavaScript
+
+## Deployment
+- Render
+
+---
+
+# Installation
+
+## Clone the Repository
 
 ```bash
-# 1. Enter the project folder
+git clone <your-repository-url>
 cd factcheck-app
+```
 
-# 2. Install dependencies
+---
+
+## Install Dependencies
+
+```bash
 npm install
-
-# 3. Create your .env file
-copy .env.example .env
 ```
 
-Open `.env` in Notepad and fill in your keys:
-```
-GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxx
-BRAVE_API_KEY=BSA_xxxxxxxxxxxxxxxxxxxx   ← optional
+---
+
+## Configure Environment Variables
+
+Create a `.env` file in the root directory:
+
+```env
+GROQ_API_KEY=your_groq_api_key
 PORT=3000
 ```
 
-### Step 4: Run it
+---
+
+## Run the Application
+
 ```bash
 npm start
 ```
 
-Open → **http://localhost:3000**
+Open in browser:
 
----
-
-## Deploy to Render (Free Live URL)
-
-1. Push to GitHub:
 ```bash
-git init && git add . && git commit -m "init"
-# push to your GitHub repo
+http://localhost:3000
 ```
 
-2. Go to https://render.com → New Web Service → connect repo
-3. Settings:
-   - Build: `npm install`
-   - Start: `npm start`
-4. Add environment variables:
-   - `GROQ_API_KEY` = your key
-   - `BRAVE_API_KEY` = your key (optional)
-5. Deploy → get your live URL ✅
+---
+
+# How It Works
+
+| Step | Description |
+|------|-------------|
+| Upload | User uploads a PDF document |
+| Extract | Claims are extracted from document text |
+| Verify | AI validates claims using factual reasoning |
+| Analyze | Claims are checked for accuracy |
+| Report | Results marked as Verified, Inaccurate, False, or Unverifiable |
 
 ---
 
-## How It Works
+# Deployment
 
-| Step | What Happens |
-|------|-------------|
-| Upload | PDF text is extracted with pdf-parse |
-| Extract | Groq LLaMA-3.3-70B identifies 5–15 verifiable claims |
-| Search | Brave Search fetches live web evidence per claim |
-| Verify | Groq cross-references claim vs search results |
-| Report | Each claim flagged: VERIFIED / INACCURATE / FALSE / UNVERIFIABLE |
+The project is fully deployed on Render:
+
+🌐 https://fact-check-s7nl.onrender.com/
+
+---
+
+# Project Objective
+
+TruthLayer is designed to act as a “Truth Layer” that automatically identifies misleading information, outdated statistics, and unsupported claims from uploaded documents using AI-powered verification.
+
+---
+
+# License
+
+This project is licensed under the MIT License.
