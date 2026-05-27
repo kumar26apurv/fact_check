@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TruthLayer — AI Fact Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: #2a2a38;
+    --accent: #7c6aff;
+    --accent2: #ff6b6b;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --blue: #60a5fa;
+    --text: #e8e8f0;
+    --muted: #666680;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --font-body: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 48px 0 40px;
+    text-align: center;
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(124,106,255,0.1);
+    border: 1px solid rgba(124,106,255,0.3);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+
+  .logo-badge::before { content: '◈'; }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(42px, 8vw, 72px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, #fff 0%, #7c6aff 60%, #ff6b6b 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 16px;
+  }
+
+  .tagline {
+    color: var(--muted);
+    font-size: 16px;
+    font-weight: 300;
+    letter-spacing: 0.02em;
+  }
+
+  .tagline span { color: var(--accent); font-weight: 500; }
+
+  /* Upload Zone */
+  .upload-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    margin: 32px 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-card::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(124,106,255,0.08), transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: var(--surface2);
+    position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(124,106,255,0.05);
+  }
+
+  .drop-zone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .drop-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .drop-title {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .drop-sub {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+
+  .file-selected {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    background: rgba(124,106,255,0.1);
+    border: 1px solid rgba(124,106,255,0.3);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-top: 16px;
+  }
+
+  .file-selected.visible { display: flex; }
+
+  .file-name {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .btn-analyze {
+    width: 100%;
+    margin-top: 20px;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent), #9f8fff);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-analyze:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 32px rgba(124,106,255,0.4);
+  }
+
+  .btn-analyze:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Progress */
+  #progress-section { display: none; }
+  #progress-section.visible { display: block; }
+
+  .progress-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+
+  .progress-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .status-text {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .progress-bar-track {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #ff6b6b);
+    border-radius: 100px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  .progress-items {
+    margin-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Summary */
+  #summary-section { display: none; }
+  #summary-section.visible { display: block; margin-bottom: 24px; }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 600px) { .summary-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-box::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .stat-box.verified::before { background: var(--green); }
+  .stat-box.inaccurate::before { background: var(--yellow); }
+  .stat-box.false::before { background: var(--red); }
+  .stat-box.unverifiable::before { background: var(--blue); }
+
+  .stat-number {
+    font-family: var(--font-display);
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .stat-box.verified .stat-number { color: var(--green); }
+  .stat-box.inaccurate .stat-number { color: var(--yellow); }
+  .stat-box.false .stat-number { color: var(--red); }
+  .stat-box.unverifiable .stat-number { color: var(--blue); }
+
+  .stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+
+  /* Results */
+  #results-section { display: none; }
+  #results-section.visible { display: block; }
+
+  .results-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .claim-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .claim-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+  }
+
+  .claim-card.VERIFIED::before { background: var(--green); }
+  .claim-card.INACCURATE::before { background: var(--yellow); }
+  .claim-card.FALSE::before { background: var(--red); }
+  .claim-card.UNVERIFIABLE::before { background: var(--blue); }
+
+  .claim-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  .verdict-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .VERIFIED .verdict-badge { background: rgba(74,222,128,0.1); color: var(--green); border: 1px solid rgba(74,222,128,0.3); }
+  .INACCURATE .verdict-badge { background: rgba(251,191,36,0.1); color: var(--yellow); border: 1px solid rgba(251,191,36,0.3); }
+  .FALSE .verdict-badge { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+  .UNVERIFIABLE .verdict-badge { background: rgba(96,165,250,0.1); color: var(--blue); border: 1px solid rgba(96,165,250,0.3); }
+
+  .claim-category {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+
+  .claim-text {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .claim-explanation {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 10px;
+    padding: 12px;
+    background: var(--surface2);
+    border-radius: 8px;
+  }
+
+  .correct-fact {
+    font-size: 13px;
+    color: var(--green);
+    background: rgba(74,222,128,0.05);
+    border: 1px solid rgba(74,222,128,0.2);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    font-family: var(--font-mono);
+  }
+
+  .correct-fact::before { content: '✓ Real fact: '; font-weight: 600; }
+
+  .sources {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .source-tag {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 4px;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .confidence-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+
+  .HIGH { background: var(--green); }
+  .MEDIUM { background: var(--yellow); }
+  .LOW { background: var(--red); }
+
+  /* Reset button */
+  #reset-btn {
+    display: none;
+    margin: 24px auto;
+    padding: 12px 32px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  #reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+  #reset-btn.visible { display: block; }
+
+  .footer {
+    text-align: center;
+    padding: 40px 0 24px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Error */
+  .error-card {
+    background: rgba(248,113,113,0.05);
+    border: 1px solid rgba(248,113,113,0.3);
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--red);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    display: none;
+  }
+  .error-card.visible { display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo-badge">AI Powered</div>
+    <h1>TruthLayer</h1>
+    <p class="tagline">Upload any PDF — we'll extract every claim and verify it against <span>live web data</span></p>
+  </header>
+
+  <!-- Upload -->
+  <div class="upload-card">
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="pdf-input" accept=".pdf">
+      <span class="drop-icon">📋</span>
+      <div class="drop-title">Drop your PDF here</div>
+      <div class="drop-sub">or click to browse · max 20MB</div>
+    </div>
+    <div class="file-selected" id="file-selected">
+      <span>📄</span>
+      <span class="file-name" id="file-name">document.pdf</span>
+      <span>✓</span>
+    </div>
+    <div class="error-card" id="error-card"></div>
+    <button class="btn-analyze" id="analyze-btn" disabled onclick="startAnalysis()">
+      ⚡ Fact-Check This Document
+    </button>
+  </div>
+
+  <!-- Progress -->
+  <div id="progress-section">
+    <div class="progress-card">
+      <div class="progress-header">
+        <div class="spinner"></div>
+        <span class="status-text" id="status-text">Initializing...</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progress-bar"></div>
+      </div>
+      <div class="progress-items" id="progress-items"></div>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div id="summary-section">
+    <div class="summary-grid">
+      <div class="stat-box verified">
+        <div class="stat-number" id="count-verified">0</div>
+        <div class="stat-label">✓ Verified</div>
+      </div>
+      <div class="stat-box inaccurate">
+        <div class="stat-number" id="count-inaccurate">0</div>
+        <div class="stat-label">⚠ Inaccurate</div>
+      </div>
+      <div class="stat-box false">
+        <div class="stat-number" id="count-false">0</div>
+        <div class="stat-label">✗ False</div>
+      </div>
+      <div class="stat-box unverifiable">
+        <div class="stat-number" id="count-unverifiable">0</div>
+        <div class="stat-label">? Unverifiable</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results-section">
+    <div class="results-title">📊 Claim Analysis</div>
+    <div id="results-list"></div>
+  </div>
+
+  <button id="reset-btn" onclick="resetAll()">↩ Check Another Document</button>
+
+  <div class="footer">TruthLayer · Powered by Claude AI + Live Web Search · Claims are verified against real-time data</div>
+</div>
+
+<script>
+  let selectedFile = null;
+  let totalClaims = 0;
+  let processedClaims = 0;
+
+  const dropZone = document.getElementById('drop-zone');
+  const pdfInput = document.getElementById('pdf-input');
+  const fileSelected = document.getElementById('file-selected');
+  const fileName = document.getElementById('file-name');
+  const analyzeBtn = document.getElementById('analyze-btn');
+  const errorCard = document.getElementById('error-card');
+
+  pdfInput.addEventListener('change', (e) => {
+    if (e.target.files[0]) setFile(e.target.files[0]);
+  });
+
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') setFile(file);
+    else showError('Please upload a PDF file.');
+  });
+
+  function setFile(file) {
+    selectedFile = file;
+    fileName.textContent = file.name;
+    fileSelected.classList.add('visible');
+    analyzeBtn.disabled = false;
+    hideError();
+  }
+
+  function showError(msg) {
+    errorCard.textContent = msg;
+    errorCard.classList.add('visible');
+  }
+  function hideError() { errorCard.classList.remove('visible'); }
+
+  async function startAnalysis() {
+    if (!selectedFile) return;
+    analyzeBtn.disabled = true;
+    hideError();
+
+    // Show progress
+    document.getElementById('progress-section').classList.add('visible');
+    document.getElementById('results-section').classList.add('visible');
+    document.getElementById('results-list').innerHTML = '';
+
+    const formData = new FormData();
+    formData.append('pdf', selectedFile);
+
+    try {
+      const response = await fetch('/api/factcheck', { method: 'POST', body: formData });
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const event = JSON.parse(line.slice(6));
+              handleEvent(event);
+            } catch {}
+          }
+        }
+      }
+    } catch (err) {
+      showError('Connection error: ' + err.message);
+      document.getElementById('progress-section').classList.remove('visible');
+      analyzeBtn.disabled = false;
+    }
+  }
+
+  function handleEvent(e) {
+    switch (e.type) {
+      case 'status':
+        document.getElementById('status-text').textContent = e.message;
+        break;
+
+      case 'claims_found':
+        totalClaims = e.count;
+        document.getElementById('progress-items').textContent = `Found ${e.count} verifiable claims`;
+        break;
+
+      case 'verifying':
+        processedClaims = e.index;
+        const pct = totalClaims ? Math.round(((e.index + 1) / totalClaims) * 100) : 0;
+        document.getElementById('progress-bar').style.width = pct + '%';
+        document.getElementById('status-text').textContent = `🔍 Verifying claim ${e.index + 1} of ${totalClaims}...`;
+        document.getElementById('progress-items').textContent = `"${e.claim.substring(0, 80)}${e.claim.length > 80 ? '...' : ''}"`;
+        break;
+
+      case 'result':
+        renderResult(e.result);
+        break;
+
+      case 'complete':
+        document.getElementById('progress-section').classList.remove('visible');
+        document.getElementById('summary-section').classList.add('visible');
+        document.getElementById('count-verified').textContent = e.summary.verified;
+        document.getElementById('count-inaccurate').textContent = e.summary.inaccurate;
+        document.getElementById('count-false').textContent = e.summary.false;
+        document.getElementById('count-unverifiable').textContent = e.summary.unverifiable;
+        document.getElementById('reset-btn').classList.add('visible');
+        break;
+
+      case 'error':
+        showError(e.message);
+        document.getElementById('progress-section').classList.remove('visible');
+        analyzeBtn.disabled = false;
+        break;
+    }
+  }
+
+  function verdictIcon(v) {
+    return { VERIFIED: '✓', INACCURATE: '⚠', FALSE: '✗', UNVERIFIABLE: '?' }[v] || '?';
+  }
+
+  function renderResult(r) {
+    const el = document.createElement('div');
+    el.className = `claim-card ${r.verdict}`;
+
+    const sources = (r.sources || []).slice(0, 3).map(s =>
+      `<span class="source-tag" title="${s}">${s}</span>`
+    ).join('');
+
+    el.innerHTML = `
+      <div class="claim-header">
+        <div style="flex:1">
+          <div class="claim-category">📌 ${r.category || 'claim'} · <span class="confidence-dot ${r.confidence}"></span>${r.confidence || ''} confidence</div>
+          <div class="claim-text">"${r.claim}"</div>
+        </div>
+        <span class="verdict-badge">${verdictIcon(r.verdict)} ${r.verdict}</span>
+      </div>
+      <div class="claim-explanation">${r.explanation || ''}</div>
+      ${r.correctFact ? `<div class="correct-fact">${r.correctFact}</div>` : ''}
+      ${sources ? `<div class="sources">${sources}</div>` : ''}
+    `;
+    document.getElementById('results-list').appendChild(el);
+  }
+
+  function resetAll() {
+    selectedFile = null;
+    totalClaims = 0;
+    processedClaims = 0;
+    pdfInput.value = '';
+    fileSelected.classList.remove('visible');
+    analyzeBtn.disabled = true;
+    hideError();
+    document.getElementById('progress-section').classList.remove('visible');
+    document.getElementById('summary-section').classList.remove('visible');
+    document.getElementById('results-section').classList.remove('visible');
+    document.getElementById('reset-btn').classList.remove('visible');
+    document.getElementById('results-list').innerHTML = '';
+    document.getElementById('progress-bar').style.width = '0%';
+    document.getElementById('count-verified').textContent = '0';
+    document.getElementById('count-inaccurate').textContent = '0';
+    document.getElementById('count-false').textContent = '0';
+    document.getElementById('count-unverifiable').textContent = '0';
+  }
+</script>
+</body>
+</html>
