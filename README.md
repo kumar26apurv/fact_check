@@ -4,7 +4,7 @@ TruthLayer is an AI-powered web app that fact-checks PDF documents by extracting
 
 ## Live Demo
 
-🌐 https://fact-check-s7nl.onrender.com/
+https://fact-check-s7nl.onrender.com/
 
 ---
 
@@ -96,14 +96,6 @@ http://localhost:3000
 | Verify | AI validates claims using factual reasoning |
 | Analyze | Claims are checked for accuracy |
 | Report | Results marked as Verified, Inaccurate, False, or Unverifiable |
-
----
-
-# Deployment
-
-The project is fully deployed on Render:
-
-🌐 https://fact-check-s7nl.onrender.com/
 
 ---
 
